@@ -4778,6 +4778,7 @@
 | `OPFLOW_CXOF` | 1 |  |
 | `OPFLOW_MSP` | 2 |  |
 | `OPFLOW_FAKE` | 3 |  |
+| `OPFLOW_E88` | 4 |  |
 
 ---
 ## <a id="enum-osd_adsb_warning_style_e"></a>`osd_adsb_warning_style_e`

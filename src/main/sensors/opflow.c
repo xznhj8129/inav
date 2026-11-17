@@ -114,6 +114,14 @@ static bool opflowDetect(opflowDev_t * dev, uint8_t opflowHardwareToUse)
 #endif
             break;
 
+        case OPFLOW_E88:
+#if defined(USE_OPFLOW_E88)
+            if (virtualOpflowDetect(dev, &opflowE88Vtable)) {
+                opflowHardware = OPFLOW_E88;
+            }
+#endif
+            break;
+
         case OPFLOW_NONE:
             opflowHardware = OPFLOW_NONE;
             break;

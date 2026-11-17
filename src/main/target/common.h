@@ -188,6 +188,9 @@
 #ifndef USE_OPFLOW_MSP
 #define USE_OPFLOW_MSP
 #endif
+#ifndef USE_OPFLOW_E88
+#define USE_OPFLOW_E88
+#endif
 
 // Allow default airspeed sensors
 #ifndef USE_PITOT

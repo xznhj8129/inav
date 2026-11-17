@@ -563,6 +563,7 @@ main_sources(COMMON_SRC
     io/rangefinder_fake.c
     io/opflow.h
     io/opflow_cxof.c
+    io/opflow_e88.c
     io/opflow_msp.c
     io/dashboard.c
     io/dashboard.h

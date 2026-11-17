@@ -31,5 +31,6 @@
 
 extern virtualOpflowVTable_t opflowCxofVtable;
 extern virtualOpflowVTable_t opflowMSPVtable;
+extern virtualOpflowVTable_t opflowE88Vtable;
 
 void mspOpflowReceiveNewData(uint8_t * bufferPtr, unsigned int dataSize);

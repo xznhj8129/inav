@@ -5154,6 +5154,7 @@ Selection of OPFLOW hardware.
 | CXOF |  |
 | MSP |  |
 | FAKE |  |
+| E88 |  |
 
 ---
 
