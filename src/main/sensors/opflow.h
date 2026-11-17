@@ -45,6 +45,7 @@ typedef struct opticalFlowConfig_s  {
     uint8_t opflow_hardware;
     uint8_t opflow_align;
     float   opflow_scale;       // Scaler value to convert between raw sensor units to [deg/s]
+    uint16_t opflow_rover_height;   // Sensor height above ground on a rover [cm], 0 = use rangefinder
 } opticalFlowConfig_t;
 
 PG_DECLARE(opticalFlowConfig_t, opticalFlowConfig);

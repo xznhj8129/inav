@@ -577,6 +577,11 @@ groups:
         field: opflow_align
         type: uint8_t
         table: alignment
+      - name: opflow_rover_height
+        description: "Height of the optical flow sensor above the ground on a rover [cm]. When non-zero and the platform is ROVER, optical flow navigation uses this fixed height and needs no rangefinder. 0 = use the rangefinder."
+        default_value: 0
+        min: 0
+        max: 1000
 
   - name: PG_COMPASS_CONFIG
     type: compassConfig_t

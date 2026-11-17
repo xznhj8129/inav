@@ -5158,6 +5158,16 @@ Selection of OPFLOW hardware.
 
 ---
 
+### opflow_rover_height
+
+Height of the optical flow sensor above the ground on a rover [cm]. When non-zero and the platform is ROVER, optical flow navigation uses this fixed height and needs no rangefinder. 0 = use the rangefinder.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 1000 |
+
+---
+
 ### opflow_scale
 
 Optical flow module scale factor

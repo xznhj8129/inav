@@ -76,12 +76,13 @@ static float opflowCalibrationFlowAcc;
 #define OPFLOW_UPDATE_TIMEOUT_US        200000  // At least 5Hz updates required
 #define OPFLOW_CALIBRATE_TIME_MS        30000   // 30 second calibration time
 
-PG_REGISTER_WITH_RESET_TEMPLATE(opticalFlowConfig_t, opticalFlowConfig, PG_OPFLOW_CONFIG, 2);
+PG_REGISTER_WITH_RESET_TEMPLATE(opticalFlowConfig_t, opticalFlowConfig, PG_OPFLOW_CONFIG, 3);
 
 PG_RESET_TEMPLATE(opticalFlowConfig_t, opticalFlowConfig,
     .opflow_hardware = SETTING_OPFLOW_HARDWARE_DEFAULT,
     .opflow_align = SETTING_ALIGN_OPFLOW_DEFAULT,
     .opflow_scale = SETTING_OPFLOW_SCALE_DEFAULT,
+    .opflow_rover_height = SETTING_OPFLOW_ROVER_HEIGHT_DEFAULT,
 );
 
 static bool opflowDetect(opflowDev_t * dev, uint8_t opflowHardwareToUse)

@@ -39,6 +39,8 @@
 #include "sensors/rangefinder.h"
 #include "sensors/opflow.h"
 
+#include "fc/runtime_config.h"
+
 #include "flight/imu.h"
 
 extern navigationPosEstimator_t posEstimator;
@@ -62,16 +64,18 @@ void updatePositionEstimator_OpticalFlowTopic(timeUs_t currentTimeUs)
 bool estimationCalculateCorrection_XY_FLOW(estimationContext_t * ctx)
 {
 #if defined(USE_RANGEFINDER) && defined(USE_OPFLOW)
-    if (!((ctx->newFlags & EST_FLOW_VALID) && (ctx->newFlags & EST_SURFACE_VALID) && (ctx->newFlags & EST_Z_VALID))) {
-        return false;
-    }
+    // A rover's sensor stays at a fixed height: use the configured height instead of a rangefinder
+    const bool roverFixedHeight = STATE(ROVER) && opticalFlowConfig()->opflow_rover_height > 0;
 
     // FIXME: flow may use AGL estimate if available
-    const bool canUseFlow = (posEstimator.surface.reliability >= RANGEFINDER_RELIABILITY_LOW_THRESHOLD);
+    const bool surfaceUsable = (ctx->newFlags & EST_SURFACE_VALID) && (ctx->newFlags & EST_Z_VALID) &&
+                               (posEstimator.surface.reliability >= RANGEFINDER_RELIABILITY_LOW_THRESHOLD);
 
-    if (!canUseFlow) {
+    if (!(ctx->newFlags & EST_FLOW_VALID) || !(roverFixedHeight || surfaceUsable)) {
         return false;
     }
+
+    const float surfaceAlt = roverFixedHeight ? opticalFlowConfig()->opflow_rover_height : posEstimator.surface.alt;
 
     if (!opflow.updateDt) {
         return true;
@@ -83,9 +87,9 @@ bool estimationCalculateCorrection_XY_FLOW(estimationContext_t * ctx)
     // Calculate linear velocity based on angular velocity and altitude
     // Technically we should calculate arc length here, but for fast sampling this is accurate enough
     fpVector3_t flowVel = {
-        .x = - (posEstimator.flow.flowRate[Y] - posEstimator.flow.bodyRate[Y]) * posEstimator.surface.alt,
-        .y =   (posEstimator.flow.flowRate[X] - posEstimator.flow.bodyRate[X]) * posEstimator.surface.alt,
-        .z =    posEstimator.est.vel.z
+        .x = - (posEstimator.flow.flowRate[Y] - posEstimator.flow.bodyRate[Y]) * surfaceAlt,
+        .y =   (posEstimator.flow.flowRate[X] - posEstimator.flow.bodyRate[X]) * surfaceAlt,
+        .z =    roverFixedHeight ? 0.0f : posEstimator.est.vel.z    // A rover does not move along its body Z axis
     };
 
     // At this point flowVel will hold linear velocities in earth frame
