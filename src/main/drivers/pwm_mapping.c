@@ -33,6 +33,7 @@
 
 #include "drivers/io.h"
 #include "drivers/io_impl.h"
+#include "drivers/motor_i2c_hat.h"
 #include "drivers/timer.h"
 #include "drivers/pwm_output.h"
 #include "drivers/pwm_mapping.h"
@@ -60,7 +61,9 @@ static const char * pwmInitErrorMsg[] = {
     /* PWM_INIT_ERROR_TOO_MANY_SERVOS */          "Mixer defines too many servos",
     /* PWM_INIT_ERROR_NOT_ENOUGH_MOTOR_OUTPUTS */ "Not enough motor outputs/timers",
     /* PWM_INIT_ERROR_NOT_ENOUGH_SERVO_OUTPUTS */ "Not enough servo outputs/timers",
-    /* PWM_INIT_ERROR_TIMER_INIT_FAILED */        "Output timer init failed"
+    /* PWM_INIT_ERROR_TIMER_INIT_FAILED */        "Output timer init failed",
+    /* PWM_INIT_ERROR_I2C_HAT_TOO_MANY_MOTORS */  "I2C motor HAT supports 4 motors",
+    /* PWM_INIT_ERROR_I2C_HAT_NOT_DETECTED */     "I2C motor HAT not detected"
 };
 
 static const motorProtocolProperties_t motorProtocolProperties[] = {
@@ -76,6 +79,7 @@ static const motorProtocolProperties_t motorProtocolProperties[] = {
      * stored in configuration and a diff restored from a board that does have it
      * would otherwise index past the end of this array. */
     [PWM_TYPE_SRXL2]        = { .usesHwTimer = false,   .isDSHOT = false },
+    [PWM_TYPE_I2C_HAT]      = { .usesHwTimer = false,   .isDSHOT = false },
 };
 
 pwmInitError_e getPwmInitError(void)
@@ -321,12 +325,27 @@ static void pwmAssignOutput(timMotorServoHardware_t *timOutputs, timerHardware_t
     }
 }
 
+static bool motorsUseHardwareTimers(void)
+{
+    return getMotorProtocolProperties(motorConfig()->motorPwmProtocol)->usesHwTimer;
+}
+
 void pwmBuildTimerOutputList(timMotorServoHardware_t *timOutputs)
 {
     timOutputs->maxTimMotorCount = 0;
     timOutputs->maxTimServoCount = 0;
 
+    /*
+     * Protocols that drive motors off-board claim no timer outputs, so none are reserved
+     * here either - every output stays available to servos without needing a
+     * timer_output_mode override. Only I2C_HAT does this today, so targets built without
+     * it keep the original behaviour exactly.
+     */
+#ifdef USE_MOTOR_I2C_HAT
+    const uint8_t motorCount = motorsUseHardwareTimers() ? getMotorCount() : 0;
+#else
     const uint8_t motorCount = getMotorCount();
+#endif
 
     // Count servo outputs needed across all mixer profiles, matching
     // computeServoCount() / getServoCount() which also walk all profiles.
@@ -410,11 +429,6 @@ void pwmBuildTimerOutputList(timMotorServoHardware_t *timOutputs)
     }
 }
 
-static bool motorsUseHardwareTimers(void)
-{
-    return getMotorProtocolProperties(motorConfig()->motorPwmProtocol)->usesHwTimer;
-}
-
 static bool servosUseHardwareTimers(void)
 {
     return servoConfig()->servo_protocol == SERVO_TYPE_PWM ||
@@ -445,6 +459,14 @@ static void pwmInitMotors(timMotorServoHardware_t * timOutputs)
     if (motorConfig()->motorPwmProtocol == PWM_TYPE_SRXL2 && srxl2MotorCount() < motorCount) {
         pwmInitError = PWM_INIT_ERROR_NOT_ENOUGH_MOTOR_OUTPUTS;
         LOG_ERROR(PWM, "Not enough SRXL2 ports. Mixer requested %d, ports %d", motorCount, srxl2MotorCount());
+        return;
+    }
+#endif
+
+#ifdef USE_MOTOR_I2C_HAT
+    if (motorConfig()->motorPwmProtocol == PWM_TYPE_I2C_HAT && motorCount > MOTOR_I2C_HAT_MOTOR_COUNT) {
+        pwmInitError = PWM_INIT_ERROR_I2C_HAT_TOO_MANY_MOTORS;
+        LOG_ERROR(PWM, "Too many motors for the I2C motor HAT. Mixer requested %d, max %d", motorCount, MOTOR_I2C_HAT_MOTOR_COUNT);
         return;
     }
 #endif
@@ -524,6 +546,29 @@ static void pwmInitServos(timMotorServoHardware_t * timOutputs)
     }
 }
 
+
+/*
+ * Motor protocols that talk over a shared bus cannot be probed from
+ * pwmMotorAndServoInit(): the I2C peripherals are only brought up later in the boot
+ * sequence. This second stage runs once the buses are alive.
+ */
+void pwmMotorPostBusInit(void)
+{
+#ifdef USE_MOTOR_I2C_HAT
+    if (motorConfig()->motorPwmProtocol != PWM_TYPE_I2C_HAT) {
+        return;
+    }
+
+    // Don't mask an error the first stage already found
+    if (pwmInitError != PWM_INIT_ERROR_NONE) {
+        return;
+    }
+
+    if (!motorI2CHatInit()) {
+        pwmInitError = PWM_INIT_ERROR_I2C_HAT_NOT_DETECTED;
+    }
+#endif
+}
 
 static timMotorServoHardware_t timOutputsStatic;
 

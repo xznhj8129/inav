@@ -1104,7 +1104,7 @@ void taskRunRealtimeCallbacks(timeUs_t currentTimeUs)
     afatfs_poll();
 #endif
 
-#ifdef USE_DSHOT
+#if defined(USE_DSHOT) || defined(USE_MOTOR_I2C_HAT)
     pwmCompleteMotorUpdate();
 #endif
 

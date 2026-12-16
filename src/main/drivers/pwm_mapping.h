@@ -51,6 +51,7 @@ typedef enum {
      * everything above it this is a UART protocol rather than a timer waveform,
      * so the ESC signal goes to a serial pin and not to a motor pad. */
     PWM_TYPE_SRXL2,
+    PWM_TYPE_I2C_HAT,       // Adafruit I2C motor HAT - no hardware timer outputs are used
 } motorPwmProtocolTypes_e;
 
 typedef enum {
@@ -72,6 +73,8 @@ typedef enum {
     PWM_INIT_ERROR_NOT_ENOUGH_MOTOR_OUTPUTS,
     PWM_INIT_ERROR_NOT_ENOUGH_SERVO_OUTPUTS,
     PWM_INIT_ERROR_TIMER_INIT_FAILED,
+    PWM_INIT_ERROR_I2C_HAT_TOO_MANY_MOTORS,
+    PWM_INIT_ERROR_I2C_HAT_NOT_DETECTED,
 } pwmInitError_e;
 
 typedef struct rangefinderIOConfig_s {
@@ -98,6 +101,7 @@ typedef struct {
 #endif // SITL_BUILD
 
 bool pwmMotorAndServoInit(void);
+void pwmMotorPostBusInit(void);
 const motorProtocolProperties_t * getMotorProtocolProperties(motorPwmProtocolTypes_e proto);
 pwmInitError_e getPwmInitError(void);
 const char * getPwmInitErrorMessage(void);
